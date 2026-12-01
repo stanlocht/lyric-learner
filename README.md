@@ -1,4 +1,4 @@
-# Lyric Learner
+# Lyrics
 
 A small web app for memorising song lyrics quickly. It's a single page with no build step and no server, and you can install it on your phone's home screen.
 
