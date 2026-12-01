@@ -31,7 +31,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);overflow-x:clip;-webkit-font-smoothing:antialiased}
 .col{max-width:680px;margin:0 auto;padding:0 20px}
-main{padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 64px)}
+main{padding:calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 64px)}
 h1{font:500 clamp(34px,7vw,44px)/1.05 var(--serif);letter-spacing:-.01em;margin:0;text-wrap:balance}
 h2{font:500 22px/1.2 var(--serif);margin:0}
 p{margin:0}
@@ -48,7 +48,7 @@ textarea{min-height:320px;resize:vertical;font:18px/1.6 var(--serif)}
 label{display:block;font-size:14px;color:var(--mute);margin:18px 0 6px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .between{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:14px}
 .back{margin-left:-4px}
 /* list */
 .list{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--rule)}
@@ -61,8 +61,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:18px 0 6px}
 .due{color:var(--acc);display:block}
 .empty{padding:48px 0;text-align:center}
 .foot{margin-top:36px;display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center}
+.foot button,.foot .btn{font-size:14px}
 /* tabs */
-.tabs{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;gap:26px;border-bottom:1px solid var(--rule);margin:22px 0 26px;padding-top:env(safe-area-inset-top);overflow-x:auto;scrollbar-width:none}
+.tabs{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;gap:26px;border-bottom:1px solid var(--rule);margin:22px 0 26px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{all:unset;cursor:pointer;padding:12px 0;font:500 15px var(--ui);color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button[aria-current=true]{color:var(--ink);border-color:var(--ink)}
@@ -81,6 +82,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:18px 0 6px}
 .parts .about{grid-column:2/4;font:italic 400 16px/1.4 var(--serif);color:var(--mute)}
 .parts .bar{grid-column:2/4;height:2px;background:var(--rule);margin-top:8px;border-radius:1px}
 .parts .bar i{display:block;height:100%;background:var(--acc)}
+.parts li.rep .nm{color:var(--mute)}
+.parts li.next .st{color:var(--ink);font-weight:600}
 .parts select{grid-column:2/4;justify-self:start;margin-top:8px;font:15px var(--ui);padding:6px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
 /* learn */
 .picker{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin:-6px 0 18px;padding-bottom:2px}
@@ -138,7 +141,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px}
 <main class="col">
 
 <section class="view" id="v-home">
-  <div class="between"><h1>Songs</h1><button class="pri" id="addBtn">Add song</button></div>
+  <div class="top"><span></span><button class="txt" id="addBtn">Add song</button></div>
+  <h1>Songs</h1>
   <ul class="list" id="songList"></ul>
   <div class="empty hidden" id="empty"><p class="mute" style="margin-bottom:16px">No songs yet.</p><div class="row" style="justify-content:center"><button class="pri" id="e1">Add song</button><button id="e2">Try a sample</button></div></div>
   <div class="foot small"><button class="txt small" id="exportBtn">Export backup</button><label class="btn txt small" style="margin:0">Import backup<input type="file" id="importIn" accept=".json,application/json" hidden></label><span class="mute" id="note"></span></div>
@@ -336,7 +340,11 @@ const box=t=>(P(t)||{}).b||0;
 function setBox(t,v){v=Math.max(0,Math.min(5,v));song.prog[lk(t)]={b:v,due:Date.now()+DUE[v]};song.practiced=Date.now();save(song)}
 const uniqLines=s=>[...new Set(flatLines(s.text).map(lk))];
 function stats(s){const u=uniqLines(s),now=Date.now();let solid=0,due=0;for(const k of u){const p=s.prog[k];if(p&&p.b>=4)solid++;if(p&&p.due<=now&&p.b<5)due++}return {u:u.length,solid,due}}
-function order(){const rank={chorus:0,pre:1,hook:1,verse:2,bridge:3,other:3,intro:4,outro:4};return secs.map((s,i)=>({s,i})).filter(x=>x.s.repeatOf==null).sort((a,b)=>rank[a.s.type]-rank[b.s.type]||a.i-b.i)}
+function order(){return secs.map((s,i)=>({s,i})).filter(x=>x.s.repeatOf==null)}
+// name shown in the part picker: second "Chorus" that differs becomes "Chorus · 2"
+function dname(i){const s=secs[i];let n=0;for(let j=0;j<=i;j++)if(secs[j].repeatOf==null&&secs[j].name===s.name)n++;return n>1?`${s.name} · ${n}`:s.name}
+// lines a part actually needs to be tested on: a variation only on its changed lines
+const newLines=i=>{const s=secs[i];return s.variantOf!=null&&s.diff.length?s.diff:s.lines.map((_,k)=>k)};
 const occ=i=>1+secs.filter(x=>x.repeatOf===i).length;
 const partAvg=i=>{const s=secs[i];return s.lines.reduce((a,t)=>a+box(t),0)/s.lines.length};
 const partDone=i=>(song.st[i]||0)>=5||partAvg(i)>=4;
@@ -443,10 +451,15 @@ function renderOverview(){
   const tot=all().length,st=stats(song);
   $('shape').innerHTML=secs.map((s,i)=>`<button data-si="${i}" title="${esc(s.name)}" aria-label="${esc(s.name)}" style="flex:${s.lines.length};background:${TYPES[s.type][1]}"></button>`).join('');
   $('ovStats').textContent=`${secs.length} parts · ${tot} lines, ${st.u} unique · ${st.solid} learned${st.due?` · ${st.due} due`:''}`;
-  $('parts').innerHTML=order().map((x,k)=>{const s=x.s,stg=song.st[x.i]||0,done=partDone(x.i),pct=Math.round(Math.min(1,partAvg(x.i)/4)*100);
-    const sub=[`${s.lines.length} lines`];if(occ(x.i)>1)sub.push(`×${occ(x.i)}`);if(s.variantOf!=null)sub.push(`variation of ${esc(secs[s.variantOf].name)}, ${s.diff.length} changed`);
-    return `<li data-learn="${x.i}"><span class="n">${k+1}</span><span class="nm">${esc(s.name)}</span><span class="st${done?' done':''}">${done?'Learned':stg?STEPS[Math.min(stg,4)]:''}</span>
-    <span class="sub">${sub.join(' · ')}</span>${s.about?`<span class="about">${esc(s.about)}</span>`:''}${structEdit?`<select data-ty="${x.i}" aria-label="Type">${Object.keys(TYPES).map(t=>`<option value="${t}" ${t===s.type?'selected':''}>${TYPES[t][0]}</option>`).join('')}</select>`:`<span class="bar"><i style="width:${pct}%"></i></span>`}</li>`}).join('');
+  const nx=order().find(x=>!partDone(x.i));
+  $('parts').innerHTML=secs.map((s,i)=>{
+    const root=s.repeatOf!=null?s.repeatOf:i,done=partDone(root),stg=song.st[root]||0,pct=Math.round(Math.min(1,partAvg(root)/4)*100),isNext=nx&&nx.i===i;
+    let sub,st;
+    if(s.repeatOf!=null){sub=`Same as ${esc(dname(s.repeatOf))} above`;st=done?'Known':''}
+    else{sub=`${s.lines.length} lines`;if(s.variantOf!=null)sub+=` · like ${esc(dname(s.variantOf))}, ${s.diff.length} line${s.diff.length===1?'':'s'} differ${s.diff.length===1?'s':''}`;st=done?'Learned':isNext?(stg?STEPS[Math.min(stg,4)]:'Next'):stg?STEPS[Math.min(stg,4)]:''}
+    const tail=structEdit?`<select data-ty="${i}" aria-label="Type">${Object.keys(TYPES).map(t=>`<option value="${t}" ${t===s.type?'selected':''}>${TYPES[t][0]}</option>`).join('')}</select>`:s.repeatOf!=null?'':`<span class="bar"><i style="width:${pct}%"></i></span>`;
+    return `<li data-learn="${i}" class="${s.repeatOf!=null?'rep':''}${isNext?' next':''}"><span class="n">${i+1}</span><span class="nm">${esc(s.name)}</span><span class="st${done?' done':''}">${st}</span>
+    <span class="sub">${sub}</span>${s.about&&s.repeatOf==null?`<span class="about">${esc(s.about)}</span>`:''}${tail}</li>`}).join('');
   $('structBtn').textContent=structEdit?'Done':'Edit structure';
   $('aiBtn').classList.toggle('hidden',!structEdit||!sampleFn);$('autoBtn').classList.toggle('hidden',!structEdit||!song.labels);
 }
@@ -489,12 +502,12 @@ ${f.map((l,i)=>`${i+1}. ${l}`).join('\n')}`;
 };
 
 /* ---------- Learn ---------- */
-const DO=['Read it aloud three times.','Say the full lines. Tap a gap to reveal it.','Say each line from its first letters. Tap a line to reveal it.','Recall each line.','Recall it in song order, with the parts you know.'];
+const DO=['Read it aloud three times.','Say the full lines. Tap a gap to reveal it.','Say each line from its first letters. Tap a line to reveal it.','Recall each line.','Recall it following on from the part before.'];
 const hash=(a,b)=>{let h=(a*73856093)^(b*19349663);h=Math.imul(h^(h>>>13),0x5bd1e995);return ((h^(h>>>15))>>>0)/4294967296};
 function renderLearn(){
   const ord=order();if(!ord.some(x=>x.i===part))part=ord[0].i;
   song.st[part]=Math.max(song.st[part]||0,stage);
-  $('picker').innerHTML=ord.map(({s,i})=>`<button data-p="${i}" aria-current="${i===part}">${esc(s.name)}${partDone(i)?' ✓':''}</button>`).join('');
+  $('picker').innerHTML=ord.map(({s,i})=>`<button data-p="${i}" aria-current="${i===part}">${esc(dname(i))}${partDone(i)?' ✓':''}</button>`).join('');
   $('steps').innerHTML=STEPS.map((x,i)=>`<button data-st="${i}" aria-current="${i===stage}" class="${i<(song.st[part]||0)?'done':''}">${x}</button>`).join('');
   const cur=$('picker').querySelector('[aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});
   const s=secs[part],st=$('stage');remember();
@@ -516,19 +529,19 @@ function renderLearn(){
     st.querySelectorAll('.tap').forEach(li=>li.onclick=()=>{const f=li.dataset.full,i=initials(f);li.textContent=li.textContent===i?f:i});
   }else{
     let lines;
-    if(stage===3)lines=s.lines.map((t,i)=>({t,g:s.start+i}));
-    else{const known=new Set(order().filter(x=>x.i===part||(song.st[x.i]||0)>=4||partAvg(x.i)>=2).map(x=>x.i));
-      const upto=s.start+s.lines.length;lines=all().filter(x=>{const z=secs[x.si],root=z.repeatOf!=null?z.repeatOf:x.si;return known.has(root)&&x.g<upto})}
-    st.innerHTML='<p class="do">'+DO[stage]+'</p><div id="rc"></div>';
+    if(stage===3)lines=newLines(part).map(k=>({t:s.lines[k],g:s.start+k}));
+    else{const prev=secs[part-1],from=prev?prev.start:s.start;lines=all().filter(x=>x.g>=from&&x.g<s.start+s.lines.length)}
+    const vnote=stage===3&&s.variantOf!=null&&s.diff.length?` Only the lines that differ from ${esc(dname(s.variantOf))}.`:'';
+    st.innerHTML='<p class="do">'+DO[stage]+vnote+'</p><div id="rc"></div>';
     recall($('rc'),lines,()=>{if(stage===4){song.st[part]=5;save(song)}
       const nx=stage===4?nextPart():null;
-      st.innerHTML=`<p class="line">${stage===3?'Done.':'Chain complete.'}</p><div class="row ctl">${stage===3?'<button class="pri" id="nextSt">Next: chain</button>':nx?`<button class="pri" id="nextPart" data-p="${nx.i}">Next: ${esc(nx.s.name)}</button>`:`<button class="pri" id="toSing">Sing it through</button>`}<button id="again">Again</button></div>`;
+      st.innerHTML=`<p class="line">${stage===3?'Done.':'Chain complete.'}</p><div class="row ctl">${stage===3?'<button class="pri" id="nextSt">Next: chain</button>':nx?`<button class="pri" id="nextPart" data-p="${nx.i}">Next: ${esc(dname(nx.i))}</button>`:`<button class="pri" id="toSing">Sing it through</button>`}<button id="again">Again</button></div>`;
       $('again').onclick=renderLearn;if($('nextPart'))$('nextPart').onclick=()=>{part=nx.i;stage=0;readCount=0;fade=1;renderLearn()};if($('toSing'))$('toSing').onclick=()=>{history.replaceState(null,'','#sing');tab='sing';renderSong()};hookNext()});
   }
   hookNext();
 }
 function hookNext(){const ns=$('nextSt');if(ns)ns.onclick=()=>{stage++;renderLearn()}}
-function nextPart(){const ord=order(),k=ord.findIndex(x=>x.i===part);return ord.slice(k+1).find(x=>(song.st[x.i]||0)<5)||ord.find(x=>(song.st[x.i]||0)<5&&x.i!==part)}
+function nextPart(){const ord=order(),k=ord.findIndex(x=>x.i===part);return ord.slice(k+1).find(x=>!partDone(x.i))||ord.find(x=>!partDone(x.i)&&x.i!==part)}
 $('picker').onclick=e=>{const b=e.target.closest('[data-p]');if(b){part=+b.dataset.p;stage=Math.min(song.st[part]||0,4);readCount=0;fade=1;renderLearn()}};
 $('steps').onclick=e=>{const b=e.target.closest('[data-st]');if(b){stage=+b.dataset.st;renderLearn()}};
 
