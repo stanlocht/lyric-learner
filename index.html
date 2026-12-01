@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyric Learner</title>
+<meta name="theme-color" content="#1f2bd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lyrics">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly, focused practice coach; energetic but calm enough to concentrate.
+   IDEA: a stage setlist taped to the floor — each song a sheet, its parts laid out like a running order.
+   PICTURE: the song map — every line a bar, filling with colour as it moves into memory; the structure strip on the plan.
+   COLOUR and TYPE: cobalt stage field, white sheet, hot-pink accent; Archivo 800 + Atkinson Hyperlegible.
+   LAYOUT: cobalt header band with song map and tabs; one practice sheet below; method notes at the end. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5fb,#0d1030);--sheet:light-dark(#fff,#161a45);--ink:light-dark(#14163a,#eef0ff);
+--mute:light-dark(#5b5f86,#a9aee0);--line:light-dark(#dde0f0,#2a2f68);--field:#1f2bd1;
+--pink:light-dark(#e0167a,#ff4fa3);--ok:light-dark(#0b8a5b,#3fd69a);--bad:light-dark(#c8302a,#ff6b63);
+--b1:#8d98ff;--b2:#5d6cff;--b3:#ff8cc4;--b4:#ff4fa3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:19px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--field);color:#fff;padding-bottom:24px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:end}
+.top p{margin:10px 0 0;opacity:.85;max-width:52ch}
+.map{background:rgba(255,255,255,.08);border-radius:14px;padding:14px;max-height:280px;overflow:auto}
+.map .sec{font:500 13px Archivo,sans-serif;opacity:.8;margin:8px 0 4px;display:flex;align-items:center;gap:6px}.map .sec:first-child{margin-top:0}
+.map .bar{height:9px;border-radius:5px;margin:3px 0;background:rgba(255,255,255,.18);cursor:pointer;transition:background .4s}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:10px;opacity:.9}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.tabs button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4)}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--field);border-color:#fff}
+button,.btn{font:700 16px "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+button.sm,.btn.sm{min-height:38px;font-size:14px;padding:0 13px}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.sheet{background:var(--sheet);border-radius:18px;padding:clamp(18px,3vw,36px);box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(20,22,80,.5);max-width:920px;margin:0 auto}
+label{font-weight:700;display:block;margin:14px 0 6px}
+input,textarea,select{width:100%;font:16px/1.5 "Atkinson Hyperlegible",sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+select{width:auto;padding:6px 10px;min-height:38px}
+textarea{min-height:300px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hint{color:var(--mute);font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.chips button{min-height:40px;font-size:15px;padding:0 14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:20px}
+.steps button{border-radius:12px;flex-direction:column;justify-content:center;gap:0;padding:6px;font-size:14px;line-height:1.2}
+.steps button b{font:800 18px Archivo,sans-serif}
+.steps button[aria-pressed=true]{border-color:var(--pink);color:var(--pink)}
+.lyr{font-size:20px;line-height:1.7;margin:0;padding:0;list-style:none}
+.lyr li{padding:2px 0}
+.w{display:inline-block;margin-right:.28em}
+.gap{border-bottom:2px solid var(--mute);color:transparent;cursor:pointer;border-radius:2px}
+.gap.peek{color:var(--pink)}
+.ini{letter-spacing:.06em;cursor:pointer}
+.cue{color:var(--mute);font-style:italic;margin:0 0 6px}
+.target{font-size:21px;font-weight:700;margin:8px 0}
+.diff .ok{color:var(--ok)}.diff .miss{color:var(--bad);text-decoration:underline wavy}
+.diff .extra{color:var(--mute);text-decoration:line-through}
+.score{font:800 40px Archivo,sans-serif;color:var(--pink)}
+.tip{background:var(--bg);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:15px;color:var(--mute)}
+.tip b{color:var(--ink)}
+.hook{border-inline-start:4px solid var(--pink);padding:8px 14px;margin:0 0 16px;background:var(--bg);border-radius:0 10px 10px 0}
+.methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;max-width:1240px;margin:0 auto}
+.methods p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.hidden{display:none!important}
+.big{font-size:22px}
+/* library */
+.lib{display:grid;gap:12px;margin-top:16px}
+.card{border:2px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.card.last{border-color:var(--pink)}
+.card h3 small{font:400 15px "Atkinson Hyperlegible",sans-serif;color:var(--mute)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--pink)}
+.empty{text-align:center;padding:30px 10px}
+/* plan */
+.strip{display:flex;gap:3px;height:64px;margin:16px 0 8px;border-radius:12px;overflow:hidden}
+.strip button{border:0;border-radius:0;min-height:0;padding:4px 6px;color:#fff;font-size:12px;align-items:flex-start;justify-content:flex-start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:start}
+.strip button.rep{opacity:.55}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.fact{background:var(--bg);border-radius:12px;padding:12px 14px}.fact b{font:800 28px Archivo,sans-serif;display:block;font-variant-numeric:tabular-nums}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.parts .n{font:800 18px Archivo,sans-serif;color:var(--mute)}
+.parts .meta{color:var(--mute);font-size:14px}
+.parts .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.find{display:flex;gap:8px;flex-wrap:wrap}
+.results{display:grid;gap:8px;margin-top:10px}
+.results button{border-radius:12px;justify-content:space-between;text-align:start;padding:10px 14px;height:auto;flex-wrap:wrap;font-weight:400}
+.results button b{font-weight:700}
+.results .meta{color:var(--mute);font-size:14px}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.overlay{position:fixed;inset:0;background:rgba(10,12,40,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.overlay .sheet{max-width:440px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.steps button{font-size:12px}.lyr{font-size:18px}.card{grid-template-columns:minmax(0,1fr)}.parts li{grid-template-columns:24px minmax(0,1fr)}.parts .acts{grid-column:2;justify-content:flex-start}.tabs button{min-height:40px;padding:0 12px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="songTitle">Learn any song's lyrics, line by line</h1>
+      <p id="songSub">Add a song, see how it's built, then learn it part by part: chorus first, then the verses. Your progress is saved so you can switch songs and pick up where you left off.</p>
+    </div>
+    <div>
+      <div class="map" id="map" aria-label="Song map: each bar is one line"></div>
+      <div class="legend"><span><i style="background:rgba(255,255,255,.25)"></i>New</span><span><i style="background:var(--b2)"></i>Learning</span><span><i style="background:var(--b4)"></i>Almost there</span><span><i style="background:#fff"></i>Memorised</span></div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <button data-v="library">My songs</button><button data-v="setup">Lyrics</button><button data-v="plan">Plan</button><button data-v="learn">Learn</button><button data-v="drill">Drill</button><button data-v="run">Run-through</button>
+  </nav>
+</div></header>
+
+<main class="band">
+  <section class="sheet" id="v-library">
+    <div class="row" style="justify-content:space-between"><h2>My songs</h2><button class="pri" id="newSong">+ Add a song</button></div>
+    <p class="hint" id="syncNote">Saved on this device.</p>
+    <div class="lib" id="lib"></div>
+    <div class="row" style="margin-top:22px;border-top:1px solid var(--line);padding-top:16px"><span class="hint">Backup or move songs to another device:</span><button class="sm" id="exportBtn">Export backup</button><label class="btn sm" style="margin:0;font-weight:700">Import backup<input type="file" id="importIn" accept=".json,application/json" hidden></label></div>
+    <p class="hint" id="installNote"></p>
+  </section>
+
+  <section class="sheet hidden" id="v-setup">
+    <h2 id="setupH">Add a song</h2>
+    <div class="two">
+      <div><label for="t">Song</label><input id="t" placeholder="Song title"></div>
+      <div><label for="a">Artist</label><input id="a" placeholder="Artist"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="lrBtn">Search lyrics</button><span class="hint" id="lrMsg">Searches the free LRCLIB lyrics database by song and artist.</span></div>
+    <div class="results" id="lrOut"></div>
+    <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">Not found? Search other sites</summary>
+    <div class="find" id="find" style="margin-top:10px"></div>
+    <p class="hint">Each opens a search in a new tab. Copy the lyrics there and paste them below.</p></details>
+    <label for="lyrics">Lyrics</label>
+    <p class="hint" style="margin-top:0">Labels like [Chorus] are kept; if there are none, the app works out the structure itself.</p>
+    <textarea id="lyrics" placeholder="Paste lyrics here…"></textarea>
+    <div class="row" style="margin-top:14px"><button class="pri" id="go">Save and see the plan</button><button id="sample">Try a sample song</button></div>
+    <p class="hint" id="msg"></p>
+  </section>
+
+  <section class="sheet hidden" id="v-plan">
+    <h2>How this song is built</h2>
+    <p class="hint">Tap a block to learn that part. Wrong label? Change it in the list below.</p>
+    <div class="strip" id="strip"></div>
+    <div class="facts" id="facts"></div>
+    <p class="tip" id="insight"></p>
+    <div class="row" id="aiRow" style="margin-bottom:8px"></div>
+    <h3 style="margin-top:18px">Learning order</h3>
+    <p class="hint" style="margin:4px 0 6px">Most-repeated part first: it pays off every time it comes back.</p>
+    <ol class="parts" id="parts"></ol>
+  </section>
+
+  <section class="sheet hidden" id="v-learn">
+    <h3>Pick a part</h3>
+    <div class="chips" id="chips"></div>
+    <div class="steps" id="steps"></div>
+    <p class="tip" id="tip"></p>
+    <div id="stage"></div>
+  </section>
+
+  <section class="sheet hidden" id="v-drill">
+    <h2>Drill weak lines</h2>
+    <p class="tip"><b>Spaced repetition.</b> You see one line and recall the next. Lines you get wrong come back soon; lines you nail are scheduled further and further out.</p>
+    <div id="drill"></div>
+  </section>
+
+  <section class="sheet hidden" id="v-run">
+    <h2>Full run-through</h2>
+    <p class="tip"><b>The real test.</b> Sing the whole song from the top. Choose how much help you want; tap a line only when you're stuck.</p>
+    <div class="row" id="runOpts" style="margin-bottom:16px"></div>
+    <ol class="lyr" id="runList"></ol>
+  </section>
+</main>
+
+<section class="band" style="padding-top:0">
+  <h2 style="max-width:1240px;margin:0 auto 18px">Why this works</h2>
+  <div class="methods">
+    <div><h3>Structure first</h3><p>Knowing the map (verse, chorus, verse, chorus, bridge) gives you a skeleton to hang lines on, and shows that a song is often far fewer unique lines than it looks.</p></div>
+    <div><h3>Chunking</h3><p>Working memory holds only a few items. Learning one part at a time, then linking parts, beats reading the whole song over and over.</p></div>
+    <div><h3>Meaning as a hook</h3><p>A one-line summary of what each part is about gives you a story to follow, which is much easier to remember than words alone.</p></div>
+    <div><h3>Fading and first letters</h3><p>Words vanish gradually, then only first letters remain. You lean on memory a little more each pass while still being steered.</p></div>
+    <div><h3>Active recall and chaining</h3><p>Pulling the next line out of memory strengthens it far more than rereading, and builds the line-to-line chain you need when singing.</p></div>
+    <div><h3>Spaced repetition</h3><p>Short sessions spread over days beat one long cram. The app schedules each line: missed ones soon, solid ones days later.</p></div>
+  </div>
+</section>
+<div class="overlay hidden" id="dlg"><div class="sheet"><p id="dlgText" class="big" style="margin-top:0"></p><div class="row"><button class="pri" id="dlgYes">Delete</button><button id="dlgNo">Cancel</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SAMPLE=`The kettle sings at half past six
+The window fogs with morning light
+I write your name in breath and glass
+And watch it fade before it's right
+
+Hold on, hold on to the paper moon
+Fold it small and keep it close
+We'll be home by the end of June
+Where the river slows and the willow grows
+
+The bus is late, the rain is kind
+It taps a rhythm on my hood
+I count the stops like rosary beads
+And every one is understood
+
+Hold on, hold on to the paper moon
+Fold it small and keep it close
+We'll be home by the end of June
+Where the river slows and the willow grows
+
+And if the sky forgets our names
+We'll write them on the tide
+
+Hold on, hold on to the paper moon
+Fold it small and keep it close
+We'll be home by the end of June
+Where the river slows and the willow grows`;
+const SAMPLE_BY='Sample song (written for this demo)';
+const TYPES={chorus:['Chorus','#e0167a'],pre:['Pre-chorus','#f06aa8'],verse:['Verse','#4f5dff'],bridge:['Bridge','#d98a00'],hook:['Hook','#16998c'],intro:['Intro','#7a80aa'],outro:['Outro','#7a80aa'],other:['Part','#5f6fa8']};
+const STAGES=[['Read','Read it aloud'],['Fade','Words vanish'],['Initials','First letters'],['Recall','From memory'],['Chain','Link it up']];
+const DUE=[0,10*60e3,864e5,3*864e5,7*864e5,21*864e5];
+
+/* ---------- Library & storage ---------- */
+let lib=ls.get('ll-lib',null)||{songs:{}};
+// migrate the single song saved by the first version
+(()=>{const old=ls.get('ll-last',null);if(old&&old.text&&!Object.keys(lib.songs).length){const s=newRecord(old.title,old.artist,old.text);const op=ls.get('ll-prog:'+lk((old.title||'')+'|'+(old.artist||'')),{});for(const k in op)s.prog[k]={b:op[k],due:0};lib.songs[s.id]=s;persistLocal()}})();
+function newRecord(title,artist,text){const t=Date.now();return {id:'s'+t.toString(36)+Math.random().toString(36).slice(2,6),title:title||'Untitled song',artist:artist||'',text,labels:null,prog:{},st:{},resume:{view:'plan',part:0,stage:0,fade:1,readCount:0},created:t,updated:t,practiced:0}}
+function persistLocal(){ls.set('ll-lib',lib)}
+let db=null,uid=null;const pend={},busy={};
+function save(s){s.updated=Date.now();persistLocal();if(!db)return;clearTimeout(pend[s.id]);pend[s.id]=setTimeout(()=>pushDb(s.id),1200)}
+async function pushDb(id){
+  if(busy[id]){busy[id]='again';return}busy[id]=true;
+  try{const s=lib.songs[id];const ref=db.collection('data/users/'+uid).doc(id);if(s)await ref.set(JSON.parse(JSON.stringify(s)));else await ref.delete()}catch(e){if(e&&e.code==='quota_exceeded')$('syncNote').textContent='Your online library is full; this song is saved in this browser only.'}
+  const again=busy[id]==='again';busy[id]=false;if(again)pushDb(id);
+}
+(async()=>{
+  if(!window.claude||!claude.use)return;
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;
+    const id=await u.id();if(!id)return;db=d;uid=id;
+    const snap=await db.collection('data/users/'+uid).get();
+    let changed=false;const remote=new Set();
+    for(const doc of snap.docs){const r=doc.data();if(!r||!r.id||!r.text)continue;remote.add(r.id);const l=lib.songs[r.id];if(!l||(r.updated||0)>(l.updated||0)){lib.songs[r.id]=JSON.parse(JSON.stringify(r));changed=true}}
+    for(const k in lib.songs)if(!remote.has(k))pushDb(k);
+    $('syncNote').textContent='Saved to your Claude account, so your songs and progress follow you to other devices.';
+    if(changed){persistLocal();if(song&&lib.songs[song.id]){openSong(song.id,true)}renderLib();drawMap()}
+  }catch(e){}
+})();
+let sampleFn=null;(async()=>{if(!window.claude||!claude.use)return;try{sampleFn=await claude.use('sample')}catch(e){}if(view==='plan'&&song)renderPlan()})();
+
+/* ---------- Text helpers ---------- */
+const lk=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim();
+const words=t=>t.split(/\s+/).filter(Boolean);
+const initials=t=>words(t).map(w=>w.replace(/^([^\p{L}\p{N}]*)([\p{L}\p{N}]).*?([^\p{L}\p{N}]*)$/u,'$1$2$3')).join(' ');
+const typeOf=n=>{n=n.toLowerCase();return /pre.?chorus|pre.?hook|build/.test(n)?'pre':/post.?chorus|chorus|refrain/.test(n)?'chorus':/hook/.test(n)?'hook':/bridge|middle ?8|breakdown/.test(n)?'bridge':/intro/.test(n)?'intro':/outro|coda|ending/.test(n)?'outro':/verse/.test(n)?'verse':'other'};
+const KW=/^(?:pre-?\s?chorus|post-?\s?chorus|verse|chorus|refrain|hook|bridge|intro|outro|coda|interlude|middle 8|breakdown)\b/i;
+function labelOf(l){
+  let m=l.match(/^\[([^\]]{1,60})\]$/);if(m)return clean(m[1]);
+  m=l.match(/^\(([^)]{1,30})\)$/);if(m&&KW.test(m[1].trim()))return clean(m[1]);
+  m=l.match(/^([^:]{1,30}):?$/);if(m&&KW.test(m[1].trim())&&words(m[1]).length<=4&&(l.endsWith(':')||/\d|^\w+$/.test(m[1].trim())))return clean(m[1]);
+  return null;
+}
+const clean=n=>{n=n.split(':')[0].trim();return n.charAt(0).toUpperCase()+n.slice(1)};
+function blocksOf(text){
+  const out=[];let cur=null;
+  for(const raw of String(text).replace(/\r/g,'').split('\n')){
+    const l=raw.trim();
+    if(!l){if(cur&&cur.lines.length){out.push(cur);cur=null}continue}
+    const lab=labelOf(l);
+    if(lab){if(cur&&cur.lines.length)out.push(cur);cur={name:lab,lines:[]};continue}
+    if(!cur)cur={name:null,lines:[]};cur.lines.push(l);
+  }
+  if(cur&&cur.lines.length)out.push(cur);
+  return out;
+}
+const flatLines=text=>blocksOf(text).flatMap(b=>b.lines);
+const sim=(a,b)=>{const A=new Set(a.map(lk)),B=new Set(b.map(lk));let c=0;for(const x of A)if(B.has(x))c++;return c/Math.max(A.size,B.size,1)};
+function chunk(a){if(a.length<=6)return [a];const n=Math.ceil(a.length/4),sz=Math.ceil(a.length/n),o=[];for(let i=0;i<a.length;i+=sz)o.push(a.slice(i,i+sz));return o}
+// one long block without blank lines: find the longest repeating run of lines (likely the chorus) and split around it
+function splitRuns(lines){
+  const n=lines.map(lk);let best={len:0,i:0};
+  for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){let k=0;while(j+k<n.length&&i+k<j&&n[i+k]===n[j+k])k++;if(k>best.len)best={len:k,i}}
+  if(best.len<3)return chunk(lines);
+  const pat=n.slice(best.i,best.i+best.len).join('\n'),out=[];let cur=0;
+  for(let i=0;i+best.len<=n.length;){if(n.slice(i,i+best.len).join('\n')===pat){if(i>cur)out.push(...chunk(lines.slice(cur,i)));out.push(lines.slice(i,i+best.len));i+=best.len;cur=i}else i++}
+  if(cur<n.length)out.push(...chunk(lines.slice(cur)));
+  return out;
+}
+function autoSections(text){
+  let blocks=blocksOf(text);
+  if(blocks.length===1&&!blocks[0].name&&blocks[0].lines.length>8)blocks=splitRuns(blocks[0].lines).map(lines=>({name:null,lines}));
+  const n=blocks.length,g=[];
+  for(let i=0;i<n;i++){g[i]=i;for(let j=0;j<i;j++)if(sim(blocks[i].lines,blocks[j].lines)>=.6){g[i]=g[j];break}}
+  const cnt={};g.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  const reps=Object.keys(cnt).map(Number).filter(x=>cnt[x]>1);
+  const chorusG=reps.sort((a,b)=>cnt[b]-cnt[a]||blocks[b].lines.length-blocks[a].lines.length)[0];
+  const cpos=g.map((x,i)=>x===chorusG?i:-1).filter(i=>i>=0);
+  let v=0,firstVerseLen=0,bridged=false;const names={};
+  return blocks.map((b,i)=>{
+    if(b.name)return {name:b.name,type:typeOf(b.name),lines:b.lines,auto:false};
+    let type,name;const L=b.lines.length,before=cpos.filter(p=>p<i).length;
+    if(g[i]===chorusG){type='chorus';name='Chorus'}
+    else if(cnt[g[i]]>1){if(names[g[i]])return {...names[g[i]],lines:b.lines,auto:true};const pre=g.every((x,k)=>x!==g[i]||g[k+1]===chorusG);type=pre?'pre':'hook';name=pre?'Pre-chorus':'Hook';names[g[i]]={name,type}}
+    else if(i===0&&L<=2&&n>2){type='intro';name='Intro'}
+    else if(cpos.length>=2&&i===n-1&&i>cpos[cpos.length-1]&&L<=4){type='outro';name='Outro'}
+    else if(!bridged&&before>=2&&cpos.some(p=>p>i)&&L!==firstVerseLen){type='bridge';name='Bridge';bridged=true}
+    else{type='verse';v++;name='Verse '+v;if(!firstVerseLen)firstVerseLen=L}
+    return {name,type,lines:b.lines,auto:true};
+  });
+}
+function buildSections(s){
+  let secs;
+  if(s.labels&&s.labels.length){const f=flatLines(s.text);secs=s.labels.map(l=>({name:l.name,type:l.type,about:l.about||'',lines:f.slice(l.start,l.end+1)})).filter(x=>x.lines.length)}
+  else secs=autoSections(s.text);
+  let g=0;
+  secs.forEach((x,i)=>{x.start=g;g+=x.lines.length;x.repeatOf=null;x.variantOf=null;x.diff=[];
+    const key=x.lines.map(lk).join('\n');
+    for(let j=0;j<i;j++){const y=secs[j];if(y.repeatOf!=null)continue;
+      if(y.lines.map(lk).join('\n')===key){x.repeatOf=j;break}
+      if(y.variantOf==null&&y.type===x.type&&sim(x.lines,y.lines)>=.6){x.variantOf=j;const set=new Set(y.lines.map(lk));x.diff=x.lines.map((t,k)=>set.has(lk(t))?-1:k).filter(k=>k>=0);break}}
+  });
+  return secs;
+}
+
+/* ---------- Current song ---------- */
+let song=null,secs=[],view='library',part=0,stage=0,readCount=0,fade=1;
+const all=()=>secs.flatMap((s,si)=>s.lines.map((t,i)=>({t,si,g:s.start+i})));
+const P=t=>song.prog[lk(t)];
+const box=t=>(P(t)||{}).b||0;
+function setBox(t,v){v=Math.max(0,Math.min(5,v));song.prog[lk(t)]={b:v,due:Date.now()+DUE[v]};song.practiced=Date.now();save(song);drawMap()}
+const uniqLines=s=>[...new Set(flatLines(s.text).map(lk))];
+function stats(s){const u=uniqLines(s),now=Date.now();let solid=0,due=0;for(const k of u){const p=s.prog[k];if(p&&p.b>=4)solid++;if(p&&p.due<=now&&p.b<5)due++}return {u:u.length,solid,due,pct:u.length?Math.round(solid/u.length*100):0}}
+function order(){const rank={chorus:0,pre:1,hook:1,verse:2,bridge:3,other:3,intro:4,outro:4};return secs.map((s,i)=>({s,i})).filter(x=>x.s.repeatOf==null).sort((a,b)=>rank[a.s.type]-rank[b.s.type]||a.i-b.i)}
+const occ=i=>1+secs.filter(x=>x.repeatOf===i).length;
+const partAvg=i=>{const s=secs[i];return s.lines.reduce((a,t)=>a+box(t),0)/s.lines.length};
+function openSong(id,quiet){
+  song=lib.songs[id];secs=buildSections(song);
+  const r=song.resume||{};part=r.part||0;stage=r.stage||0;fade=r.fade||1;readCount=r.readCount||0;
+  if(!secs[part]||secs[part].repeatOf!=null)part=(order()[0]||{i:0}).i;
+  lib.last=id;persistLocal();
+  $('songTitle').textContent=song.title;
+  $('songSub').textContent=(song.artist?song.artist+' · ':'')+`${secs.length} parts · ${all().length} lines · ${uniqLines(song).length} unique to learn. Tap a bar to jump to that part.`;
+  drawMap();if(!quiet)show(r.view&&r.view!=='library'&&r.view!=='setup'?r.view:'plan');
+}
+function remember(){if(!song)return;song.resume={view,part,stage,fade,readCount};persistLocal();save(song)}
+
+function drawMap(){
+  const m=$('map');
+  if(!song){m.innerHTML='<div class="sec">Your song map appears here once you open a song.</div>'+Array.from({length:10},(_,i)=>`<div class="bar" style="width:${50+((i*37)%45)}%"></div>`).join('');return}
+  const col=['rgba(255,255,255,.18)','var(--b1)','var(--b2)','var(--b3)','var(--b4)','#fff'];
+  m.innerHTML=secs.map((s,si)=>`<div class="sec"><span class="dot" style="background:${TYPES[s.type][1]}"></span>${esc(s.name)}</div>`+s.lines.map(t=>`<div class="bar" data-s="${si}" title="${esc(t)}" style="width:${Math.min(100,20+t.length*1.6)}%;background:${col[box(t)]}"></div>`).join('')).join('');
+}
+const learnPart=si=>{const s=secs[si];part=s.repeatOf!=null?s.repeatOf:si;stage=Math.min(song.st[part]||0,4);readCount=0;fade=1;show('learn')};
+$('map').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b&&song)learnPart(+b.dataset.s)});
+
+function show(v){
+  if(!['library','setup'].includes(v)&&!song)v='library';
+  view=v;for(const k of ['library','setup','plan','learn','drill','run'])$('v-'+k).classList.toggle('hidden',k!==v);
+  document.querySelectorAll('.tabs button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===v);b.disabled=!song&&!['library','setup'].includes(b.dataset.v)});
+  ({library:renderLib,setup:renderSetup,plan:renderPlan,learn:renderLearn,drill:nextDrill,run:renderRun})[v]();
+  if(song&&v!=='library'&&v!=='setup')remember();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- Library view ---------- */
+const ago=t=>{if(!t)return 'not practised yet';const m=(Date.now()-t)/6e4;return m<2?'practised just now':m<60?`practised ${Math.round(m)} min ago`:m<1440?`practised ${Math.round(m/60)} h ago`:`practised ${Math.round(m/1440)} days ago`};
+function resumeText(s){const r=s.resume||{};const ss=buildSections(s),p=ss[r.part];if(r.view==='learn'&&p)return `${p.name} · step ${(r.stage||0)+1}, ${STAGES[r.stage||0][0].toLowerCase()}`;return {drill:'Drilling weak lines',run:'Run-through',plan:'Song plan'}[r.view]||'Song plan'}
+function renderLib(){
+  const list=Object.values(lib.songs).sort((a,b)=>(b.id===lib.last)-(a.id===lib.last)||Math.max(b.practiced,b.updated)-Math.max(a.practiced,a.updated));
+  if(!list.length){$('lib').innerHTML='<div class="empty"><p class="big"><b>No songs yet.</b></p><p class="hint">Add a song to start, or try the sample to see how it works.</p><div class="row" style="justify-content:center"><button class="pri" id="e1">Add a song</button><button id="e2">Try the sample</button></div></div>';$('e1').onclick=()=>{song=null;show('setup')};$('e2').onclick=loadSample;return}
+  $('lib').innerHTML=list.map(s=>{const st=stats(s),last=s.id===lib.last;return `<div class="card${last?' last':''}">
+    <div><h3>${esc(s.title)} <small>${esc(s.artist)}</small></h3>
+    <div class="hint">${last?'<b style="color:var(--pink)">Last opened</b> · ':''}${st.pct}% memorised · ${st.due?`<b>${st.due} line${st.due>1?'s':''} due for review</b> · `:''}${ago(s.practiced)}</div>
+    <div class="meter"><i style="width:${st.pct}%"></i></div></div>
+    <div class="row"><button class="pri sm" data-open="${s.id}">Continue: ${esc(resumeText(s))}</button>${st.due?`<button class="sm" data-drill="${s.id}">Review due</button>`:''}<button class="sm" data-edit="${s.id}">Edit</button><button class="sm" data-del="${s.id}" aria-label="Delete ${esc(s.title)}">Delete</button></div></div>`}).join('');
+}
+$('lib').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.open)openSong(d.open);
+  else if(d.drill){openSong(d.drill,true);show('drill')}
+  else if(d.edit){openSong(d.edit,true);show('setup')}
+  else if(d.del)ask(`Delete “${lib.songs[d.del].title}” and its progress?`,()=>{delete lib.songs[d.del];if(song&&song.id===d.del){song=null;secs=[];drawMap();$('songTitle').textContent='Learn any song\'s lyrics, line by line'}persistLocal();if(db)pushDb(d.del);show('library')});
+});
+$('newSong').onclick=()=>{song=null;secs=[];drawMap();show('setup')};
+function ask(text,yes){$('dlgText').textContent=text;$('dlg').classList.remove('hidden');$('dlgNo').focus();$('dlgYes').onclick=()=>{$('dlg').classList.add('hidden');yes()};$('dlgNo').onclick=()=>$('dlg').classList.add('hidden')}
+
+/* ---------- Lyrics view ---------- */
+function renderSetup(){
+  $('setupH').textContent=song?'Edit lyrics':'Add a song';$('go').textContent=song?'Save changes':'Save and see the plan';
+  $('t').value=song?song.title:'';$('a').value=song?song.artist:'';$('lyrics').value=song?song.text:'';$('msg').textContent='';updFind();
+}
+function updFind(){
+  const q=`${$('t').value} ${$('a').value}`.trim(),e=encodeURIComponent(q),el=encodeURIComponent(q+' lyrics');
+  const L=[['Genius','https://genius.com/search?q='+e],['Musixmatch','https://www.musixmatch.com/search?query='+e],['AZLyrics','https://search.azlyrics.com/search.php?q='+e],['Lyrics.com','https://www.lyrics.com/serp.php?st='+e],['Web search','https://duckduckgo.com/?q='+el],['Listen on YouTube','https://www.youtube.com/results?search_query='+e]];
+  $('find').innerHTML=L.map(([n,u])=>`<a class="btn sm" target="_blank" rel="noopener" href="${esc(u)}">${n} ↗</a>`).join('');
+}
+$('t').oninput=$('a').oninput=updFind;
+const fmtDur=d=>d?`${Math.floor(d/60)}:${String(Math.round(d%60)).padStart(2,'0')}`:'';
+async function lrSearch(){
+  const t=$('t').value.trim(),a=$('a').value.trim(),out=$('lrOut'),msg=$('lrMsg');
+  if(!t&&!a){msg.textContent='Type a song title (and artist) first.';$('t').focus();return}
+  msg.textContent='Searching…';out.innerHTML='';$('lrBtn').disabled=true;
+  const E=encodeURIComponent,base='https://lrclib.net/api/search?';
+  const get=async q=>{const r=await fetch(base+q);if(!r.ok)throw new Error('http '+r.status);return r.json()};
+  try{
+    let res=t&&a?await get(`track_name=${E(t)}&artist_name=${E(a)}`):[];
+    if(!res.length)res=await get('q='+E(`${t} ${a}`.trim()));
+    res=res.filter(x=>x&&x.plainLyrics&&!x.instrumental);
+    const seen=new Set();res=res.filter(x=>{const k=lk(x.trackName+'|'+x.artistName+'|'+x.plainLyrics.slice(0,80));if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+    lrResults=res;
+    if(!res.length){msg.textContent='No lyrics found. Check the spelling, try just the title, or use the other sites below.';$('lrOut').closest('section').querySelector('details').open=true;return}
+    msg.textContent=res.length===1?'1 match. Tap it to load the lyrics.':`${res.length} matches. Tap the right one to load its lyrics.`;
+    out.innerHTML=res.map((x,i)=>`<button data-r="${i}"><span><b>${esc(x.trackName)}</b> · ${esc(x.artistName)}</span><span class="meta">${esc(x.albumName||'')}${x.duration?' · '+fmtDur(x.duration):''} · ${x.plainLyrics.split('\n').filter(l=>l.trim()).length} lines</span></button>`).join('');
+  }catch(e){msg.textContent='Search couldn\'t reach the lyrics database here. Use the other sites below and paste the lyrics.';$('lrOut').closest('section').querySelector('details').open=true}
+  finally{$('lrBtn').disabled=false}
+}
+let lrResults=[];
+$('lrBtn').onclick=lrSearch;
+for(const id of ['t','a'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lrSearch()}});
+$('lrOut').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=lrResults[+b.dataset.r];
+  $('lyrics').value=x.plainLyrics;if(!$('t').value.trim())$('t').value=x.trackName;$('a').value=x.artistName;updFind();
+  $('lrOut').innerHTML='';$('lrMsg').textContent=`Loaded “${x.trackName}” from LRCLIB. Check it, then save.`;$('lyrics').scrollIntoView({behavior:'smooth',block:'center'})};
+$('go').onclick=()=>{
+  const title=$('t').value.trim(),artist=$('a').value.trim(),text=$('lyrics').value;
+  if(!flatLines(text).length){$('msg').textContent='No lyrics yet. Paste them into the box above.';return}
+  if(song){if(text!==song.text){song.text=text;song.labels=null;song.st={};song.resume={view:'plan',part:0,stage:0,fade:1,readCount:0}}song.title=title||song.title;song.artist=artist;save(song);openSong(song.id,true);show('plan')}
+  else{const s=newRecord(title,artist,text);lib.songs[s.id]=s;save(s);openSong(s.id,true);show('plan')}
+};
+function loadSample(){let s=Object.values(lib.songs).find(x=>x.artist===SAMPLE_BY);if(!s){s=newRecord('Paper Moon',SAMPLE_BY,SAMPLE);lib.songs[s.id]=s;save(s)}openSong(s.id,true);show('plan')}
+$('sample').onclick=loadSample;
+
+/* ---------- Plan view ---------- */
+function renderPlan(){
+  const tot=all().length,uq=uniqLines(song).length,ord=order();
+  $('strip').innerHTML=secs.map((s,i)=>`<button data-si="${i}" class="${s.repeatOf!=null?'rep':''}" style="flex:${s.lines.length};background:${TYPES[s.type][1]}" title="${esc(s.name)}">${esc(s.name)}</button>`).join('');
+  const ch=ord.find(x=>x.s.type==='chorus');const chLines=ch?secs.filter((s,i)=>i===ch.i||s.repeatOf===ch.i||s.variantOf===ch.i).reduce((a,s)=>a+s.lines.length,0):0;
+  const st=stats(song);
+  $('facts').innerHTML=[[secs.length,'parts in the song'],[tot,'lines when sung'],[uq,'unique lines to learn'],[st.pct+'%','memorised so far']].map(([n,l])=>`<div class="fact"><b>${n}</b>${l}</div>`).join('');
+  const notes=[];
+  if(ch)notes.push(`<b>The ${esc(ch.s.name.toLowerCase())} comes back ${occ(ch.i)+secs.filter(s=>s.variantOf===ch.i).length} times</b> and covers ${Math.round(chLines/tot*100)}% of everything you'll sing. Learn it first.`);
+  else notes.push('<b>No repeating chorus found.</b> Learn the parts in order and use chaining to connect them. If the song does have a chorus, set it in the list below or add [Chorus] labels to the lyrics.');
+  if(tot>uq)notes.push(`Because of repeats you only need to learn ${uq} of ${tot} lines.`);
+  const vars=secs.filter(s=>s.variantOf!=null);
+  if(vars.length)notes.push(`${vars.map(s=>esc(s.name)).join(', ')} ${vars.length>1?'are':'is'} almost the same as an earlier part; only the changed lines need extra attention.`);
+  $('insight').innerHTML=notes.join(' ');
+  const auto=secs.some(s=>s.auto);
+  $('aiRow').innerHTML=(auto?'<span class="hint">Structure was detected automatically from repeats and part lengths.</span>':'<span class="hint">Structure taken from the labels in your lyrics.</span>')+(sampleFn?` <button class="sm" id="aiBtn">Ask Claude to check the structure and add memory hooks</button>`:'')+(song.labels?' <button class="sm" id="autoBtn">Back to automatic</button>':'');
+  if($('aiBtn'))$('aiBtn').onclick=aiStructure;if($('autoBtn'))$('autoBtn').onclick=()=>{song.labels=null;song.st={};save(song);openSong(song.id,true);renderPlan()};
+  $('parts').innerHTML=ord.map((x,k)=>{const s=x.s,avg=partAvg(x.i),done=(song.st[x.i]||0)>=5||avg>=4,stg=song.st[x.i]||0;
+    const status=done?'Learned ✓':stg?`At step ${Math.min(stg,4)+1} of 5`:'Not started';
+    const extra=s.variantOf!=null?` · like ${esc(secs[s.variantOf].name)}, ${s.diff.length} line${s.diff.length===1?'':'s'} differ`:occ(x.i)>1?` · sung ${occ(x.i)}×`:'';
+    return `<li><span class="n">${k+1}</span><div><b><span class="dot" style="background:${TYPES[s.type][1]}"></span> ${esc(s.name)}</b> <span class="meta">${s.lines.length} lines${extra} · ${status}</span>${s.about?`<div class="meta">${esc(s.about)}</div>`:''}</div>
+    <div class="acts"><select data-ty="${x.i}" aria-label="Type of ${esc(s.name)}">${Object.keys(TYPES).map(t=>`<option value="${t}" ${t===s.type?'selected':''}>${TYPES[t][0]}</option>`).join('')}</select><button class="sm ${k===0&&!done?'pri':''}" data-learn="${x.i}">${done?'Review':stg?'Continue':'Learn'}</button></div></li>`}).join('');
+}
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button');if(b)learnPart(+b.dataset.si)});
+$('parts').addEventListener('click',e=>{const b=e.target.closest('[data-learn]');if(b)learnPart(+b.dataset.learn)});
+$('parts').addEventListener('change',e=>{const sel=e.target.closest('[data-ty]');if(!sel)return;
+  const i=+sel.dataset.ty,ty=sel.value,key=secs[i].lines.map(lk).join('\n');
+  // relabel this part and its repeats; renumber verses
+  const labels=secs.map(s=>({name:s.name,type:s.type,about:s.about||'',start:s.start,end:s.start+s.lines.length-1}));
+  secs.forEach((s,j)=>{if(j===i||s.repeatOf===i||(s.lines.map(lk).join('\n')===key))labels[j].type=ty});
+  let v=0;labels.forEach(l=>{if(l.type==='verse')l.name='Verse '+(++v);else if(l.type!=='other')l.name=TYPES[l.type][0];});
+  song.labels=labels;save(song);openSong(song.id,true);renderPlan();
+});
+async function aiStructure(){
+  const b=$('aiBtn'),f=flatLines(song.text);b.disabled=true;b.textContent='Claude is reading the song…';
+  const prompt=`You label the structure of song lyrics for a memorisation app.
+Group ALL numbered lines below, in order, into contiguous sections. Types: intro, verse, pre, chorus, bridge, hook, outro, other ("pre" = pre-chorus).
+Give repeated choruses the same label "Chorus"; number verses "Verse 1", "Verse 2", and so on.
+For each section write "about": one short sentence (max 15 words) on what happens or what image it paints, as a memory hook. Paraphrase; do not quote the lyrics.
+Reply with JSON only, no other text: {"sections":[{"label":"Verse 1","type":"verse","start":1,"end":4,"about":"..."}]}
+Ranges use the line numbers, must cover lines 1 to ${f.length} with no gaps or overlaps.
+
+Title: ${song.title}
+Artist: ${song.artist||'unknown'}
+Lines:
+${f.map((l,i)=>`${i+1}. ${l}`).join('\n')}`;
+  try{
+    const r=await sampleFn(prompt,{modelTier:'default'});
+    const m=r.text.match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);
+    let cur=0;const out=[];
+    for(const s of (j.sections||[]).sort((a,b)=>a.start-b.start)){
+      const st=cur,en=Math.min(f.length-1,Math.max(st,(+s.end||0)-1));if(st>=f.length)break;
+      const ty=TYPES[s.type]?s.type:typeOf(String(s.label||''));
+      out.push({name:String(s.label||TYPES[ty][0]).slice(0,40),type:ty,about:String(s.about||'').slice(0,160),start:st,end:en});cur=en+1;
+    }
+    if(!out.length)throw new Error('empty');
+    out[out.length-1].end=f.length-1;
+    song.labels=out;song.st={};save(song);openSong(song.id,true);renderPlan();
+  }catch(e){
+    b.disabled=false;b.textContent='Ask Claude to check the structure and add memory hooks';
+    const n=document.createElement('span');n.className='hint';n.textContent=e&&e.code==='rate_limited'?' Claude is busy right now; try again in a minute.':e&&e.code==='not_granted'?' Claude isn\'t available on this page.':' That didn\'t work this time. The automatic structure is still in place.';$('aiRow').append(n);
+  }
+}
+
+/* ---------- Learn view ---------- */
+const TIPS=[
+ '<b>Read it aloud 3 times</b>, ideally while the song plays. Notice rhymes, repeats and what the part is about: meaning is the strongest memory hook.',
+ '<b>Say the full lines aloud</b>, filling in the blanks. Tap a blank to peek. When it feels easy, hide more words.',
+ '<b>Only first letters remain.</b> Say each line out loud from the letters. Tap a line if you need to see it.',
+ '<b>Recall each line from the one before it.</b> Type it, or say it aloud and grade yourself honestly.',
+ '<b>Chain it:</b> recall this part together with the parts you already know, in song order, so they connect.'];
+const hash=(a,b)=>{let h=(a*73856093)^(b*19349663);h=Math.imul(h^(h>>>13),0x5bd1e995);return ((h^(h>>>15))>>>0)/4294967296};
+function bump(){song.st[part]=Math.max(song.st[part]||0,stage);save(song)}
+function renderLearn(){
+  const ord=order();if(!ord.some(x=>x.i===part))part=ord[0].i;
+  $('chips').innerHTML=ord.map(({s,i})=>`<button data-p="${i}" aria-pressed="${i===part}"><span class="dot" style="background:${TYPES[s.type][1]}"></span>${esc(s.name)}${(song.st[i]||0)>=5||partAvg(i)>=4?' ✓':''}</button>`).join('');
+  $('steps').innerHTML=STAGES.map((x,i)=>`<button data-st="${i}" aria-pressed="${i===stage}"><b>${i+1}${i<(song.st[part]||0)?' ✓':''}</b>${x[0]}</button>`).join('');
+  $('tip').innerHTML=TIPS[stage];
+  const s=secs[part],st=$('stage');bump();remember();
+  const varNote=s.variantOf!=null?`<p class="hint">Almost the same as ${esc(secs[s.variantOf].name)}. Changed lines are marked ●.</p>`:'';
+  const mark=k=>s.diff.includes(k)?' <span style="color:var(--pink)">●</span>':'';
+  if(stage===0){
+    st.innerHTML=(s.about?`<p class="hook"><b>What it's about:</b> ${esc(s.about)}</p>`:`<p class="hook">Before reading: what is this part about? Put it in your own words in one sentence.</p>`)+varNote+
+    `<ol class="lyr">${s.lines.map((t,k)=>`<li>${esc(t)}${mark(k)}</li>`).join('')}</ol>
+    <div class="row" style="margin-top:18px"><button class="pri" id="readBtn">I read it aloud (${readCount}/3)</button>${readCount>=3?'<button id="nextSt">Next: fade it →</button>':''}</div>`;
+    $('readBtn').onclick=()=>{readCount++;renderLearn()};
+  }else if(stage===1){
+    st.innerHTML=varNote+`<ol class="lyr">${s.lines.map((t,li)=>`<li>${words(t).map((w,wi)=>hash(s.start+li,wi)<fade/4?`<span class="w gap">${esc(w)}</span>`:`<span class="w">${esc(w)}</span>`).join('')}${mark(li)}</li>`).join('')}</ol>
+    <div class="row" style="margin-top:18px"><span class="hint">Hidden: ${fade*25}%</span><button id="less" ${fade<=1?'disabled':''}>Show more</button><button class="pri" id="more">${fade>=4?'Next: first letters →':'Hide more words'}</button></div>`;
+    st.querySelectorAll('.gap').forEach(g=>g.onclick=()=>{g.classList.add('peek');setTimeout(()=>g.classList.remove('peek'),1500)});
+    $('less').onclick=()=>{fade--;renderLearn()};
+    $('more').onclick=()=>{if(fade>=4)stage=2;else fade++;renderLearn()};
+  }else if(stage===2){
+    st.innerHTML=varNote+`<ol class="lyr">${s.lines.map((t,k)=>`<li class="ini" data-full="${esc(t)}">${esc(initials(t))}${mark(k)}</li>`).join('')}</ol>
+    <div class="row" style="margin-top:18px"><button class="pri" id="nextSt">I can say it from the letters →</button></div>`;
+    st.querySelectorAll('.ini').forEach(li=>li.onclick=()=>{const f=li.dataset.full,i=initials(f);li.textContent=li.textContent===i?f:i});
+  }else{
+    let lines;
+    if(stage===3)lines=s.lines.map((t,i)=>({t,g:s.start+i}));
+    else{const known=new Set(order().filter(x=>x.i===part||(song.st[x.i]||0)>=4||partAvg(x.i)>=2).map(x=>x.i));
+      const upto=s.start+s.lines.length;lines=all().filter(x=>{const z=secs[x.si],root=z.repeatOf!=null?z.repeatOf:x.si;return known.has(root)&&x.g<upto})}
+    recall(st,lines,()=>{if(stage===4){song.st[part]=5;save(song)}
+      st.innerHTML=`<p class="big"><b>${stage===3?'Part recalled!':'Chain complete!'}</b></p><div class="row">${stage===3?'<button class="pri" id="nextSt">Next: chain it →</button>':nextPartBtn()}<button id="again">Go again</button></div>`;
+      $('again').onclick=renderLearn;const np=$('nextPart');if(np)np.onclick=()=>{part=+np.dataset.p;stage=0;readCount=0;fade=1;renderLearn()};hookNext()});
+  }
+  hookNext();
+}
+function hookNext(){const ns=$('nextSt');if(ns)ns.onclick=()=>{stage++;renderLearn()}}
+function nextPartBtn(){const ord=order(),k=ord.findIndex(x=>x.i===part),nx=ord.slice(k+1).find(x=>(song.st[x.i]||0)<5)||ord.find(x=>(song.st[x.i]||0)<5&&x.i!==part);return nx?`<button class="pri" id="nextPart" data-p="${nx.i}">Next part: ${esc(nx.s.name)} →</button>`:'<span class="hint">Every part is learned. Do a full run-through, then drill tomorrow.</span>'}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){part=+b.dataset.p;stage=Math.min(song.st[part]||0,4);readCount=0;fade=1;renderLearn()}};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b){stage=+b.dataset.st;renderLearn()}};
+
+/* ---------- Recall widget ---------- */
+const norm=t=>lk(t).split(' ').filter(Boolean);
+function compare(target,said){
+  const a=norm(target),b=norm(said),L=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const tw=words(target).filter(w=>lk(w)),out=[];let i=0,j=0;
+  while(i<a.length||j<b.length){
+    if(i<a.length&&j<b.length&&a[i]===b[j]){out.push(`<span class="w ok">${esc(tw[i]||a[i])}</span>`);i++;j++}
+    else if(i<a.length&&(j>=b.length||L[i+1][j]>=L[i][j+1])){out.push(`<span class="w miss">${esc(tw[i]||a[i])}</span>`);i++}
+    else{out.push(`<span class="w extra">${esc(b[j])}</span>`);j++}
+  }
+  return {html:out.join(''),score:a.length?L[0][0]/Math.max(a.length,b.length):1};
+}
+function cueFor(g){if(g===0)return null;return all()[g-1].t}
+function recall(el,lines,done){
+  let k=0;
+  const ask=()=>{
+    if(k>=lines.length){done();return}
+    const {t,g}=lines[k],c=cueFor(g),cueH=c?`After: “${esc(c)}”`:'The very first line of the song';
+    el.innerHTML=`<p class="hint">Line ${k+1} of ${lines.length}</p><p class="cue">${cueH}</p>
+    <label for="ans">What comes next?</label><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the line, or just say it aloud">
+    <div class="row" style="margin-top:12px"><button class="pri" id="chk">Check</button><button id="hintB">Hint: first letters</button><button id="say">I said it aloud, show me</button></div><p class="hint" id="hintOut"></p>`;
+    const ans=$('ans');ans.focus({preventScroll:true});
+    $('hintB').onclick=()=>{$('hintOut').textContent=initials(t)};
+    ans.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('chk').click()}};
+    $('chk').onclick=()=>{if(!ans.value.trim())return $('say').click();const r=compare(t,ans.value);result(r.score,`<p class="diff target">${r.html}</p>`)};
+    $('say').onclick=()=>{el.innerHTML=`<p class="cue">${cueH}</p><p class="target">${esc(t)}</p><p>How did you do?</p><div class="row"><button class="pri" data-q="1">Got it word for word</button><button data-q=".7">Close</button><button data-q="0">Missed it</button></div>`;
+      el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{grade(+b.dataset.q);k++;ask()})};
+    function result(score,html){
+      el.innerHTML=`<p class="cue">${cueH}</p>${html}<div class="row"><span class="score">${Math.round(score*100)}%</span><span class="hint">${score>=.9?'Nailed it.':score>=.6?'Close. Read the correct line once aloud.':'Read the line aloud twice, then move on.'}</span></div><div class="row" style="margin-top:12px"><button class="pri" id="nx">Next line →</button><button id="retry">Try this line again</button></div>`;
+      grade(score);$('nx').focus({preventScroll:true});$('nx').onclick=()=>{k++;ask()};$('retry').onclick=ask;
+    }
+    function grade(score){const b=box(t);setBox(t,score>=.9?b+1:score>=.6?b:1)}
+  };
+  ask();
+}
+
+/* ---------- Drill ---------- */
+function nextDrill(){
+  const pool=all(),uniq={},now=Date.now();for(const x of pool)if(!(lk(x.t) in uniq))uniq[lk(x.t)]=x;
+  const items=Object.values(uniq).filter(x=>P(x.t)).map(x=>{const p=P(x.t);return {...x,w:(p.due<=now?100:0)+Math.pow(2,5-p.b)+Math.random()*2}}).sort((a,b)=>b.w-a.w).slice(0,8);
+  if(!items.length){$('drill').innerHTML='<p class="big"><b>Nothing to drill yet.</b></p><p class="hint">Drill uses the lines you\'ve already practised. Start with a part in Learn.</p><button class="pri" id="toLearn">Go to Learn</button>';$('toLearn').onclick=()=>show('learn');return}
+  const due=Object.values(uniq).filter(x=>P(x.t)&&P(x.t).due<=now&&P(x.t).b<5).length;
+  const head=document.createElement('p');head.className='hint';
+  recall($('drill'),items,()=>{const st=stats(song);$('drill').innerHTML=`<p class="big"><b>Round done.</b> ${st.solid} of ${st.u} unique lines are solid.</p><p class="hint">Best results: a few short rounds spread through the day, then again tomorrow. Due lines are flagged on My songs.</p><button class="pri" id="dmore">Another round</button>`;$('dmore').onclick=nextDrill});
+  head.textContent=due?`${due} line${due>1?'s':''} due for review now, plus your weakest ones.`:'Nothing is due; practising your weakest lines.';$('drill').prepend(head);
+}
+
+/* ---------- Run-through ---------- */
+let runMode='initials';
+function renderRun(){
+  $('runOpts').innerHTML=[['initials','First letters'],['blank','No help'],['full','Full text']].map(([k,l])=>`<button data-m="${k}" aria-pressed="${runMode===k}" class="${runMode===k?'pri':''}">${l}</button>`).join('');
+  $('runOpts').querySelectorAll('button').forEach(b=>b.onclick=()=>{runMode=b.dataset.m;renderRun()});
+  $('runList').innerHTML=secs.map(s=>`<li class="hint" style="margin-top:12px;font-size:14px"><span class="dot" style="background:${TYPES[s.type][1]}"></span> ${esc(s.name)}</li>`+s.lines.map(t=>{const shown=runMode==='full'?t:runMode==='initials'?initials(t):'· · ·';return `<li class="ini" data-full="${esc(t)}" data-sh="${esc(shown)}">${esc(shown)}</li>`}).join('')).join('');
+  $('runList').querySelectorAll('.ini').forEach(li=>li.onclick=()=>{li.textContent=li.textContent===li.dataset.full?li.dataset.sh:li.dataset.full});
+}
+
+/* ---------- Backup ---------- */
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'lyric-learner',version:1,exported:new Date().toISOString(),songs:lib.songs},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`lyric-learner-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('importIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());const songs=j.songs||{};let n=0;
+    for(const k in songs){const r=songs[k];if(!r||!r.id||typeof r.text!=='string')continue;const l=lib.songs[r.id];if(!l||(r.updated||0)>(l.updated||0)){lib.songs[r.id]=r;n++;if(db)pushDb(r.id)}}
+    persistLocal();$('installNote').textContent=n?`Imported ${n} song${n>1?'s':''}.`:'Nothing new in that backup.';renderLib();
+  }catch(err){$('installNote').textContent='That file isn\'t a Lyric Learner backup.'}
+  e.target.value='';
+};
+
+/* ---------- Installable app ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+(()=>{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone||window.claude)return;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('installNote').textContent=ios?'Tip: in Safari, tap Share, then “Add to Home Screen” to use this as an app.':'Tip: use your browser menu’s “Install app” or “Add to Home screen” to use this as an app.';})();
+
+/* ---------- Boot ---------- */
+drawMap();
+if(lib.last&&lib.songs[lib.last]){openSong(lib.last,true)}
+show('library');
+}
+</script>
+</body>
+</html>
